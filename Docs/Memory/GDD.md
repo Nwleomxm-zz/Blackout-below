@@ -331,7 +331,7 @@ S6         Main Reactor (CP4) → boss fight → backup kills Queen → repair r
 | **Hub Corridor** | Mandatory | Long hallway, roaming swarm patrol |
 | **S3 Control Wing** | Mandatory | Junction box, control panel, CP2 |
 | **Ventilation Hall** | Optional | Heavy guano, nests, lore evidence |
-| **Dormitory** | Optional | Crew's last days, abandoned beds, logs |
+| **Decon Chamber** | Optional | Pre-entry decon stop before the Lab, hazmat lockers, shower stalls, access logs |
 | **Maintenance Office** | Optional | Supplies, logs |
 | **Workshop** | Optional | Supplies, tools |
 | **Poison Corridor** | Route A | Short path, carrier bats |
@@ -409,6 +409,7 @@ S6         Main Reactor (CP4) → boss fight → backup kills Queen → repair r
 - **Style:** Pixelated 2D top-down.
 - **Setting:** Dark industrial underground power plant.
 - **Readability:** Clear silhouettes; light and darkness are gameplay elements.
+- **Environment:** Dark industrial underground power plant. The current graybox is floor-only: the v3-2 rooms at their original sizes plus the 3-tile-tall Hub Corridor, corridor-tiled floors by room type, and an invisible merged outer boundary collider (120 thin `Obstacle` runs) with no wall tilemap or wall art.
 
 ### Audio (Most Important Part of the Experience)
 **Key sounds:**
