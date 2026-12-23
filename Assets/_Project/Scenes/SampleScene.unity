@@ -6007,6 +6007,63 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 16, y: 0.2}
   m_EdgeRadius: 0
+--- !u!1 &32532392
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 32532394}
+  - component: {fileID: 32532393}
+  m_Layer: 0
+  m_Name: bats
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &32532393
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 32532392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73f0936bd4f04ef4a8e4211aa754dc6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BatAI
+  kind: 0
+  hearingRadius: 6
+  echoRadius: 2
+  echoInterval: 5
+  loseRadius: 5
+  patrolRadius: 2
+  patrolSpeed: 1
+  investigateSpeed: 2
+  chaseSpeed: 3.5
+  searchTime: 4
+  damage: 5
+  attackRange: 0.45
+  alarmRadius: 6
+--- !u!4 &32532394
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 32532392}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 44.99, y: 22.91, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &55410847
 GameObject:
   m_ObjectHideFlags: 0
@@ -73546,6 +73603,9 @@ GameObject:
   - component: {fileID: 899951033}
   - component: {fileID: 899951035}
   - component: {fileID: 899951034}
+  - component: {fileID: 899951038}
+  - component: {fileID: 899951037}
+  - component: {fileID: 899951036}
   m_Layer: 8
   m_Name: Marco
   m_TagString: Player
@@ -73749,6 +73809,50 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc892ead9dda6db4891fc38f744c037f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInventory
+--- !u!114 &899951036
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 899951028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2649cf4118ac4674fbb9637cb28ec951, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseDebugView
+--- !u!114 &899951037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 899951028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 659a924dde1680e4b8d52c2395c34e9b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  maxHealth: 100
+  invulnerableTime: 1
+--- !u!114 &899951038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 899951028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91920ae350c686942b1196c63341cb2c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseEmitter
+  sneakNoise: 1
+  walkNoise: 3
+  runNoise: 6
+  sneakMaxSpeed: 2
+  walkMaxSpeed: 4
+  interval: 0.25
 --- !u!1 &901472581
 GameObject:
   m_ObjectHideFlags: 0
@@ -81957,3 +82061,4 @@ SceneRoots:
   - {fileID: 112379209}
   - {fileID: 381444304}
   - {fileID: 1942258239}
+  - {fileID: 32532394}
