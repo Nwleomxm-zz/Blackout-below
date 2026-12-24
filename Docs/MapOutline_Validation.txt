@@ -1,30 +1,35 @@
-BLACKOUT BELOW - MAP OUTLINE VALIDATION (v3-2, floor-only pass)
+BLACKOUT BELOW - MAP OUTLINE VALIDATION (v3-2 compact, room + corridor visual walls pass)
 Rooms/labeled areas: 14 (13 rooms + Hub Corridor)
 Gates: 6
-Floor cells: 6144
-Floor bounds: x=1..154, y=1..75
-Walls: none (floor-only pass; no wall tiles, wall art, or invisible per-cell blockers)
-Invisible boundary collider runs: 120
+Floor cells: 1886
+Floor bounds: x=1..86, y=1..48
+Wall cells: 0 (visual-only; room north bands + corridor bands/side walls; no colliders)
+Wall collision: none (no TilemapCollider2D, no composite collider, no per-cell blockers; Walls tilemap is visual-only)
+Invisible boundary collider runs: 122
 
-Player spawn: (7, 9) (floor)
+Visual walls by zone:
+Wall themes:
+Wall roles:
+
+Player spawn: (5, 5) (floor)
 
 Rooms:
-  Entrance                 rect=(x:1, y:1, width:16, height:11) center=(9, 6) floor=True
-  Locker Room              rect=(x:21, y:9, width:20, height:7) center=(31, 12) floor=True
-  Crate Room               rect=(x:54, y:1, width:17, height:11) center=(62, 6) floor=True
-  S1 Intake & Cooling      rect=(x:39, y:17, width:24, height:16) center=(51, 25) floor=True
-  S2 Generator Hall        rect=(x:1, y:17, width:24, height:16) center=(13, 25) floor=True
-  Infirmary                rect=(x:25, y:30, width:12, height:10) center=(31, 35) floor=True
-  Utility Room             rect=(x:1, y:42, width:20, height:15) center=(11, 49) floor=True
-  Maintenance Office       rect=(x:22, y:48, width:32, height:10) center=(38, 53) floor=True
-  Hub Corridor             rect=(x:21, y:42, width:77, height:3) center=(59, 43) floor=True
-  S3 Control Wing          rect=(x:23, y:64, width:38, height:12) center=(42, 70) floor=True
-  Workshop                 rect=(x:63, y:55, width:13, height:11) center=(69, 60) floor=True
-  S4 Lab                   rect=(x:95, y:61, width:30, height:15) center=(110, 68) floor=True
-  S5 Radio Room            rect=(x:72, y:14, width:20, height:18) center=(82, 23) floor=True
-  S6 Main Reactor          rect=(x:100, y:21, width:55, height:30) center=(127, 36) floor=True
+  Entrance                 rect=(x:1, y:1, width:10, height:8) center=(6, 5) floor=True
+  Locker Room              rect=(x:12, y:9, width:10, height:6) center=(17, 12) floor=True
+  Crate Room               rect=(x:29, y:1, width:10, height:7) center=(34, 4) floor=True
+  S1 Intake & Cooling      rect=(x:22, y:16, width:16, height:8) center=(30, 20) floor=True
+  S2 Generator Hall        rect=(x:1, y:16, width:14, height:8) center=(8, 20) floor=True
+  Infirmary                rect=(x:15, y:21, width:6, height:5) center=(18, 23) floor=True
+  Utility Room             rect=(x:1, y:27, width:10, height:8) center=(6, 31) floor=True
+  Maintenance Office       rect=(x:12, y:33, width:12, height:5) center=(18, 35) floor=True
+  Hub Corridor             rect=(x:11, y:27, width:52, height:3) center=(37, 28) floor=True
+  S3 Control Wing          rect=(x:13, y:41, width:16, height:6) center=(21, 44) floor=True
+  Workshop                 rect=(x:31, y:35, width:6, height:5) center=(34, 37) floor=True
+  S4 Lab                   rect=(x:47, y:41, width:14, height:8) center=(54, 45) floor=True
+  S5 Radio Room            rect=(x:49, y:12, width:10, height:8) center=(54, 16) floor=True
+  S6 Main Reactor          rect=(x:65, y:16, width:22, height:12) center=(76, 22) floor=True
 
-Reachable floor cells: 6144/6144
+Reachable floor cells: 1886/1886
 Unreachable floor cells: 0
 
 Room reachability:
@@ -44,72 +49,72 @@ Room reachability:
   S6 Main Reactor          reachable=True
 
 Gates:
-  L1_Crowbar         cells=(x:38, y:22, width:1, height:3)
-  L2_Generator       cells=(x:10, y:37, width:3, height:1)
-  L3_Control_Poison  cells=(x:65, y:67, width:2, height:3)
-  L3_Control_Service cells=(x:86, y:52, width:3, height:1)
-  L4_Radio_Hub       cells=(x:94, y:42, width:1, height:3)
-  L4_Radio_Crate     cells=(x:82, y:5, width:1, height:3)
+  L1_Crowbar         cells=(x:21, y:17, width:1, height:3)
+  L2_Generator       cells=(x:6, y:25, width:3, height:1)
+  L3_Control_Poison  cells=(x:31, y:43, width:2, height:3)
+  L3_Control_Service cells=(x:40, y:34, width:3, height:1)
+  L4_Radio_Hub       cells=(x:59, y:27, width:1, height:3)
+  L4_Radio_Crate     cells=(x:50, y:3, width:1, height:3)
 
 Door floors:
-  (x:29, y:6, width:3, height:3)
-  (x:29, y:45, width:3, height:3)
-  (x:47, y:45, width:3, height:3)
+  (x:16, y:6, width:3, height:3)
+  (x:13, y:30, width:3, height:3)
+  (x:19, y:30, width:3, height:3)
 
 Markers:
-  PlayerSpawn              cell=(7, 9) floor=True
-  Machine_S3_A             cell=(34, 67) floor=True
-  Machine_S3_B             cell=(49, 67) floor=True
-  Machine_Utility          cell=(10, 47) floor=True
-  Machine_S2               cell=(12, 22) floor=True
-  Machine_S5               cell=(82, 20) floor=True
-  Machine_S1               cell=(50, 21) floor=True
-  Machine_Reactor          cell=(127, 46) floor=True
-  Checkpoint_CP1           cell=(19, 19) floor=True
-  Checkpoint_CP2           cell=(54, 72) floor=True
-  Checkpoint_CP3           cell=(118, 72) floor=True
-  Checkpoint_CP4           cell=(110, 39) floor=True
-  Patrol_L1                cell=(28, 23) floor=True
-  Patrol_Maintenance_A     cell=(31, 52) floor=True
-  Patrol_Maintenance_B     cell=(43, 51) floor=True
-  Patrol_Hub_A             cell=(35, 43) floor=True
-  Patrol_Hub_B             cell=(51, 43) floor=True
-  Patrol_Hub_C             cell=(59, 43) floor=True
-  Patrol_Hub_D             cell=(79, 43) floor=True
-  Patrol_S3Hub             cell=(58, 54) floor=True
-  Patrol_Service           cell=(99, 56) floor=True
-  PoisonBat_01             cell=(72, 68) floor=True
-  PoisonBat_02             cell=(80, 68) floor=True
-  PoisonBat_03             cell=(87, 68) floor=True
-  BatBoss_Reactor          cell=(136, 28) floor=True
-  Item_Locker_A            cell=(23, 10) floor=True
-  Item_Locker_B            cell=(37, 12) floor=True
-  Item_Crate               cell=(62, 4) floor=True
-  Item_S1                  cell=(42, 19) floor=True
-  Item_S2                  cell=(5, 19) floor=True
-  Item_Infirmary           cell=(30, 33) floor=True
-  Item_Utility             cell=(17, 44) floor=True
-  Item_Maintenance_A       cell=(26, 50) floor=True
-  Item_Maintenance_B       cell=(45, 55) floor=True
-  Item_Maintenance_C       cell=(49, 51) floor=True
-  Item_S3                  cell=(56, 66) floor=True
-  Item_Workshop_A          cell=(65, 59) floor=True
-  Item_Workshop_B          cell=(74, 62) floor=True
-  Item_S4_A                cell=(103, 65) floor=True
-  Item_S4_B                cell=(112, 65) floor=True
-  Item_S4_C                cell=(119, 65) floor=True
-  Item_S5                  cell=(78, 17) floor=True
-  NoiseNode_S2_01          cell=(13, 25) floor=True
-  NoiseNode_Hub_01         cell=(40, 43) floor=True
-  NoiseNode_Hub_02         cell=(60, 43) floor=True
+  PlayerSpawn              cell=(5, 5) floor=True
+  Machine_S3_A             cell=(18, 42) floor=True
+  Machine_S3_B             cell=(24, 43) floor=True
+  Machine_Utility          cell=(6, 30) floor=True
+  Machine_S2               cell=(8, 19) floor=True
+  Machine_S5               cell=(54, 15) floor=True
+  Machine_S1               cell=(30, 19) floor=True
+  Machine_Reactor          cell=(76, 26) floor=True
+  Checkpoint_CP1           cell=(12, 17) floor=True
+  Checkpoint_CP2           cell=(26, 45) floor=True
+  Checkpoint_CP3           cell=(58, 47) floor=True
+  Checkpoint_CP4           cell=(69, 23) floor=True
+  Patrol_L1                cell=(16, 18) floor=True
+  Patrol_Maintenance_A     cell=(16, 35) floor=True
+  Patrol_Maintenance_B     cell=(20, 35) floor=True
+  Patrol_Hub_A             cell=(21, 28) floor=True
+  Patrol_Hub_B             cell=(32, 28) floor=True
+  Patrol_Hub_C             cell=(37, 28) floor=True
+  Patrol_Hub_D             cell=(51, 28) floor=True
+  Patrol_S3Hub             cell=(26, 36) floor=True
+  Patrol_Service           cell=(48, 37) floor=True
+  PoisonBat_01             cell=(35, 44) floor=True
+  PoisonBat_02             cell=(39, 44) floor=True
+  PoisonBat_03             cell=(43, 44) floor=True
+  BatBoss_Reactor          cell=(80, 19) floor=True
+  Item_Locker_A            cell=(13, 11) floor=True
+  Item_Locker_B            cell=(20, 11) floor=True
+  Item_Crate               cell=(35, 4) floor=True
+  Item_S1                  cell=(25, 22) floor=True
+  Item_S2                  cell=(4, 17) floor=True
+  Item_Infirmary           cell=(18, 23) floor=True
+  Item_Utility             cell=(9, 28) floor=True
+  Item_Maintenance_A       cell=(14, 34) floor=True
+  Item_Maintenance_B       cell=(21, 36) floor=True
+  Item_Maintenance_C       cell=(22, 35) floor=True
+  Item_S3                  cell=(27, 42) floor=True
+  Item_Workshop_A          cell=(32, 37) floor=True
+  Item_Workshop_B          cell=(36, 38) floor=True
+  Item_S4_A                cell=(51, 43) floor=True
+  Item_S4_B                cell=(55, 43) floor=True
+  Item_S4_C                cell=(59, 43) floor=True
+  Item_S5                  cell=(52, 13) floor=True
+  NoiseNode_S2_01          cell=(8, 21) floor=True
+  NoiseNode_Hub_01         cell=(25, 28) floor=True
+  NoiseNode_Hub_02         cell=(42, 28) floor=True
 
 Crates:
-  Crate (56, 3) floor=True
-  Crate (60, 3) floor=True
-  Crate (66, 9) floor=True
-  Crate (31, 14) floor=True
-  Crate (6, 44) floor=True
-  Crate (5, 22) floor=True
+  Crate (30, 3) floor=True
+  Crate (33, 3) floor=True
+  Crate (36, 6) floor=True
+  Crate (18, 11) floor=True
+  Crate (4, 28) floor=True
+  Crate (3, 19) floor=True
 
 Marker counts:
   Player       1

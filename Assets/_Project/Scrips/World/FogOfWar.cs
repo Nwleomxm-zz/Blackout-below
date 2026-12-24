@@ -39,8 +39,17 @@ public class FogOfWar : MonoBehaviour
     [SerializeField] private Color fogColor = new Color(0.02f, 0.027f, 0.039f, 1f);
     [SerializeField] private int sortingOrder = 8;
 
+    private static readonly Vector2Int[] WallNeighborOffsets =
+    {
+        Vector2Int.up,
+        Vector2Int.down,
+        Vector2Int.left,
+        Vector2Int.right
+    };
     private readonly List<FogReveal> reveals = new List<FogReveal>();
     private readonly List<Vector2Int> postBlurWalls = new List<Vector2Int>();
+    private readonly HashSet<Vector2Int> visitedWalls = new HashSet<Vector2Int>();
+    private readonly Queue<Vector2Int> pendingWalls = new Queue<Vector2Int>();
     private readonly Rect[] hiddenFloorRects = new Rect[8];
     private readonly HashSet<Vector2Int> visibleFloor = new HashSet<Vector2Int>();
     private readonly HashSet<Vector2Int> wallSeeds = new HashSet<Vector2Int>();
@@ -263,11 +272,15 @@ public class FogOfWar : MonoBehaviour
 
         // 4. Wall tiles orthogonally facing visible floor (or a visible
         //    structure) are added before the blur, so wall faces fade into the
-        //    fog with the floor. Walls that border hidden floor are the
-        //    exception: clearing them before the blur would let the soft fog
-        //    edge bleed through into the hidden room behind them (for example
-        //    the Locker Room's north wall exposing the tops of its lockers from
-        //    the corridor). Those walls are cleared after the blur instead.
+        //    fog with the floor. From those seed walls, reveal follows connected
+        //    wall tiles so multi-tile-tall wall bands (the 3-tile north bands)
+        //    and thin vertical-corridor side walls show as a whole instead of
+        //    only the row touching the floor.
+        //    Walls that border hidden floor are the exception: clearing them
+        //    before the blur would let the soft fog edge bleed through into the
+        //    hidden room behind them (for example the Locker Room's north wall
+        //    exposing the tops of its lockers from the corridor). Those walls
+        //    are cleared after the blur instead.
         postBlurWalls.Clear();
         if (wallTilemap != null)
         {
@@ -277,6 +290,9 @@ public class FogOfWar : MonoBehaviour
             int minY = Mathf.Max(cellMinY, wallBounds.yMin);
             int maxY = Mathf.Min(cellMaxY, wallBounds.yMax - 1);
 
+            postBlurWalls.Clear();
+            visitedWalls.Clear();
+            pendingWalls.Clear();
             for (int x = minX; x <= maxX; x++)
             for (int y = minY; y <= maxY; y++)
             {
@@ -288,10 +304,26 @@ public class FogOfWar : MonoBehaviour
                     continue;
 
                 Vector2Int wallCell = new Vector2Int(x, y);
+                if (visitedWalls.Add(wallCell))
+                    pendingWalls.Enqueue(wallCell);
+            }
+
+            while (pendingWalls.Count > 0)
+            {
+                Vector2Int wallCell = pendingWalls.Dequeue();
                 if (BordersHiddenFloor(wallCell))
                     postBlurWalls.Add(wallCell);
                 else
-                    ClearMaskRect(x, y, x + 1, y + 1, ppu);
+                    ClearMaskRect(wallCell.x, wallCell.y, wallCell.x + 1, wallCell.y + 1, ppu);
+
+                foreach (Vector2Int offset in WallNeighborOffsets)
+                {
+                    Vector2Int neighbor = wallCell + offset;
+                    if (!wallTilemap.HasTile(new Vector3Int(neighbor.x, neighbor.y, 0)))
+                        continue;
+                    if (visitedWalls.Add(neighbor))
+                        pendingWalls.Enqueue(neighbor);
+                }
             }
         }
 

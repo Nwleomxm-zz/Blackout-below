@@ -17,146 +17,159 @@ public static class MapGrayboxBuilder
     private const string LabelsRootName = "MAP_LABELS";
     private const int PixelsPerUnit = 32;
 
-    private static readonly Vector2 PlayerSpawn = new Vector2(7f, 9f);
+    // TEMPORARY: visual walls are turned off so the compact floor layout can be
+    // inspected clearly. Flip back to true to restore the room + corridor
+    // visual wall pass (the wall-planner code below is untouched).
+    private static readonly bool EnableVisualWalls = false;
+
+    private static readonly Vector2 PlayerSpawn = new Vector2(5f, 5f);
 
     // Layout follows Docs/new propose map/Blackout_Below_Map_v3 (2).png (v3-2)
-    // with the floor-only pass: the previous room sizes, corridors, door
-    // stubs, and gate cells are kept. Walls and wall art are removed; an
-    // invisible boundary collider traces the outer floor edge instead.
+    // as a compact mini version (smaller room sizes, same topology). Rooms get
+    // a visual-only themed north wall band, 3 tiles tall. Corridors are included
+    // first: horizontal corridors and the Hub get a 3-tile north band, while
+    // vertical corridors get thin 1-tile side walls along their long edges. Wall
+    // cells that would overlap existing floor are skipped, which keeps openings
+    // clear. There are no wall colliders; an invisible boundary collider still
+    // traces the outer floor edge.
     private static readonly RoomDef[] Rooms =
     {
-        new RoomDef("Entrance",              new RectInt(1, 1, 16, 11),   RoomKind.Mandatory),
-        new RoomDef("Locker Room",           new RectInt(21, 9, 20, 7),   RoomKind.Optional),
-        new RoomDef("Crate Room",            new RectInt(54, 1, 17, 11),  RoomKind.Mandatory),
-        new RoomDef("S1 Intake & Cooling",   new RectInt(39, 17, 24, 16), RoomKind.Mandatory),
-        new RoomDef("S2 Generator Hall",     new RectInt(1, 17, 24, 16),  RoomKind.Mandatory),
-        new RoomDef("Infirmary",             new RectInt(25, 30, 12, 10), RoomKind.Optional),
-        new RoomDef("Utility Room",          new RectInt(1, 42, 20, 15),  RoomKind.Mandatory),
-        new RoomDef("Maintenance Office",    new RectInt(22, 48, 32, 10), RoomKind.Optional),
-        new RoomDef("Hub Corridor",          new RectInt(21, 42, 77, 3),  RoomKind.Corridor),
-        new RoomDef("S3 Control Wing",       new RectInt(23, 64, 38, 12), RoomKind.Mandatory),
-        new RoomDef("Workshop",              new RectInt(63, 55, 13, 11), RoomKind.Optional),
-        new RoomDef("S4 Lab",                new RectInt(95, 61, 30, 15), RoomKind.Mandatory),
-        new RoomDef("S5 Radio Room",         new RectInt(72, 14, 20, 18), RoomKind.Mandatory),
-        new RoomDef("S6 Main Reactor",       new RectInt(100, 21, 55, 30), RoomKind.Boss)
+        new RoomDef("Entrance",              new RectInt(1, 1, 10, 8),    RoomKind.Mandatory, "Office_Control"),
+        new RoomDef("Locker Room",           new RectInt(12, 9, 10, 6),   RoomKind.Optional,  "Locker_Decon"),
+        new RoomDef("Crate Room",            new RectInt(29, 1, 10, 7),   RoomKind.Mandatory, "Locker_Decon"),
+        new RoomDef("S1 Intake & Cooling",   new RectInt(22, 16, 16, 8),  RoomKind.Mandatory, "Lab_Medical"),
+        new RoomDef("S2 Generator Hall",     new RectInt(1, 16, 14, 8),   RoomKind.Mandatory, "Industrial_Generator"),
+        new RoomDef("Infirmary",             new RectInt(15, 21, 6, 5),   RoomKind.Optional,  "Lab_Medical"),
+        new RoomDef("Utility Room",          new RectInt(1, 27, 10, 8),   RoomKind.Mandatory, "Industrial_Generator"),
+        new RoomDef("Maintenance Office",    new RectInt(12, 33, 12, 5),  RoomKind.Optional,  "Office_Control"),
+        new RoomDef("Hub Corridor",          new RectInt(11, 27, 52, 3),  RoomKind.Corridor,  "Corridor_Hub"),
+        new RoomDef("S3 Control Wing",       new RectInt(13, 41, 16, 6),  RoomKind.Mandatory, "Office_Control"),
+        new RoomDef("Workshop",              new RectInt(31, 35, 6, 5),   RoomKind.Optional,  "Industrial_Generator"),
+        new RoomDef("S4 Lab",                new RectInt(47, 41, 14, 8),  RoomKind.Mandatory, "Lab_Medical"),
+        new RoomDef("S5 Radio Room",         new RectInt(49, 12, 10, 8),  RoomKind.Mandatory, "Office_Control"),
+        new RoomDef("S6 Main Reactor",       new RectInt(65, 16, 22, 12), RoomKind.Boss,      "Industrial_Generator")
     };
+
+    private const int NorthWallHeight = 3;
+    private const int CorridorSideWallThickness = 1;
+    private const string CorridorWallTheme = "Corridor_Hub";
 
     private static readonly RectInt[] Corridors =
     {
-        new RectInt(17, 3, 37, 3),    // Entrance -> Locker stem -> Crate (west bottom corridor)
-        new RectInt(45, 6, 3, 11),    // Crate / bottom corridor -> S1 branch
-        new RectInt(71, 5, 31, 3),    // Crate -> L4 bottom -> Reactor-bottom shaft
-        new RectInt(102, 5, 3, 16),   // Reactor-bottom shaft into Reactor south wall
-        new RectInt(25, 22, 14, 3),   // S2 -> L1 -> S1
-        new RectInt(10, 33, 3, 9),    // S2 -> L2 -> Utility
-        new RectInt(61, 67, 34, 3),   // S3 -> L3 Poison -> S4
-        new RectInt(89, 55, 21, 3),   // Service Duct horizontal
-        new RectInt(110, 55, 3, 6),   // Service Duct -> S4
-        new RectInt(86, 45, 3, 13),   // Hub -> L3 Service -> Service Duct
-        new RectInt(57, 45, 3, 19),   // Hub -> S3 right connector
-        new RectInt(24, 58, 3, 6),    // Maintenance -> S3 left connector
-        new RectInt(73, 45, 3, 10),   // Hub -> Workshop
-        new RectInt(67, 19, 3, 23),   // Hub -> S5 Radio vertical shaft
-        new RectInt(67, 16, 5, 3),    // S5 Radio left-wall stub
-        new RectInt(95, 30, 3, 12),   // Hub -> L4 -> Reactor-left vertical shaft
-        new RectInt(95, 27, 5, 3)     // Reactor-left bottom bar into Reactor west wall
+        new RectInt(11, 3, 18, 3),    // Entrance -> Locker stem -> Crate (west bottom corridor)
+        new RectInt(24, 6, 3, 10),    // Crate / bottom corridor -> S1 branch
+        new RectInt(39, 3, 28, 3),    // Crate -> L4 bottom -> Reactor-bottom shaft
+        new RectInt(67, 3, 3, 13),    // Reactor-bottom shaft into Reactor south wall
+        new RectInt(15, 17, 7, 3),    // S2 -> L1 -> S1
+        new RectInt(6, 24, 3, 3),     // S2 -> L2 -> Utility
+        new RectInt(29, 43, 18, 3),   // S3 -> L3 Poison -> S4
+        new RectInt(43, 36, 10, 3),   // Service Duct horizontal
+        new RectInt(53, 36, 3, 5),    // Service Duct -> S4
+        new RectInt(40, 30, 3, 9),    // Hub -> L3 Service -> Service Duct
+        new RectInt(25, 30, 3, 11),   // Hub -> S3 right connector
+        new RectInt(14, 38, 3, 3),    // Maintenance -> S3 left connector
+        new RectInt(33, 30, 3, 5),    // Hub -> Workshop
+        new RectInt(44, 16, 3, 11),   // Hub -> S5 Radio vertical shaft
+        new RectInt(44, 13, 5, 3),    // S5 Radio left-wall stub
+        new RectInt(60, 21, 3, 6),    // Hub -> L4 -> Reactor-left vertical shaft
+        new RectInt(60, 18, 5, 3)     // Reactor-left bottom bar into Reactor west wall
     };
 
     private static readonly RectInt[] DoorFloors =
     {
-        // Locker Room 3-tile entrance stem: x=29..31 runs north
+        // Locker Room 3-tile entrance stem: x=16..18 runs north
         // from the west bottom corridor (row y=5) through three corridor-tiled
         // rows y=6..8 to the Locker Room floor at y=9. The Locker Room is
-        // (21, 9, 20, 7), so the stem is a full 3 tiles long between corridor
+        // (12, 9, 10, 6), so the stem is a full 3 tiles long between corridor
         // and room (same 3-tile gap as the Maintenance stubs).
-        new RectInt(29, 6, 3, 3),     // Locker Room 3-tile entrance stem
+        new RectInt(16, 6, 3, 3),     // Locker Room 3-tile entrance stem
 
-        // Two 3-tile-long stubs linking the Hub Corridor top (row y=44) to the
-        // Maintenance Office bottom edge (row y=48), which is (22, 48, 32, 10).
-        new RectInt(29, 45, 3, 3),    // Maintenance Office west entrance stub
-        new RectInt(47, 45, 3, 3)     // Maintenance Office east entrance stub
+        // Two 3-tile-long stubs linking the Hub Corridor top (row y=30) to the
+        // Maintenance Office bottom edge (row y=33), which is (12, 33, 12, 5).
+        new RectInt(13, 30, 3, 3),    // Maintenance Office west entrance stub
+        new RectInt(19, 30, 3, 3)     // Maintenance Office east entrance stub
     };
 
     private static readonly GateDef[] Gates =
     {
-        new GateDef("L1_Crowbar",         "L1  CROWBAR",       new RectInt(38, 22, 1, 3), new Color(0.95f, 0.55f, 0.18f)),
-        new GateDef("L2_Generator",       "L2  GENERATOR",     new RectInt(10, 37, 3, 1), new Color(0.95f, 0.78f, 0.20f)),
-        new GateDef("L3_Control_Poison",  "L3  CONTROL PANEL", new RectInt(65, 67, 2, 3), new Color(0.25f, 0.65f, 0.95f)),
-        new GateDef("L3_Control_Service", "L3  CONTROL PANEL", new RectInt(86, 52, 3, 1), new Color(0.25f, 0.65f, 0.95f)),
-        new GateDef("L4_Radio_Hub",       "L4  RADIO",         new RectInt(94, 42, 1, 3), new Color(0.85f, 0.35f, 0.80f)),
-        new GateDef("L4_Radio_Crate",     "L4  RADIO",         new RectInt(82, 5, 1, 3),  new Color(0.85f, 0.35f, 0.80f))
+        new GateDef("L1_Crowbar",         "L1  CROWBAR",       new RectInt(21, 17, 1, 3), new Color(0.95f, 0.55f, 0.18f)),
+        new GateDef("L2_Generator",       "L2  GENERATOR",     new RectInt(6, 25, 3, 1), new Color(0.95f, 0.78f, 0.20f)),
+        new GateDef("L3_Control_Poison",  "L3  CONTROL PANEL", new RectInt(31, 43, 2, 3), new Color(0.25f, 0.65f, 0.95f)),
+        new GateDef("L3_Control_Service", "L3  CONTROL PANEL", new RectInt(40, 34, 3, 1), new Color(0.25f, 0.65f, 0.95f)),
+        new GateDef("L4_Radio_Hub",       "L4  RADIO",         new RectInt(59, 27, 1, 3), new Color(0.85f, 0.35f, 0.80f)),
+        new GateDef("L4_Radio_Crate",     "L4  RADIO",         new RectInt(50, 3, 1, 3),  new Color(0.85f, 0.35f, 0.80f))
     };
 
     private static readonly MarkerDef[] Markers =
     {
-        new MarkerDef("PlayerSpawn",         new Vector2(7f, 9f),         MarkerKind.Player),
+        new MarkerDef("PlayerSpawn",         new Vector2(5f, 5f),         MarkerKind.Player),
 
-        // Machine repair points (green diamonds on the v3-2 map).
-        new MarkerDef("Machine_S3_A",        new Vector2(34.67f, 67.36f), MarkerKind.Machine),
-        new MarkerDef("Machine_S3_B",        new Vector2(49.71f, 67.36f), MarkerKind.Machine),
-        new MarkerDef("Machine_Utility",     new Vector2(10.85f, 47.28f), MarkerKind.Machine),
-        new MarkerDef("Machine_S2",          new Vector2(12.74f, 22.22f), MarkerKind.Machine),
-        new MarkerDef("Machine_S5",          new Vector2(82.34f, 20.95f), MarkerKind.Machine),
-        new MarkerDef("Machine_S1",          new Vector2(50.97f, 21.71f), MarkerKind.Machine),
-        new MarkerDef("Machine_Reactor",     new Vector2(127.87f, 46.02f), MarkerKind.Machine),
+        // Machine repair points (green diamonds on the mini v3-2 map).
+        new MarkerDef("Machine_S3_A",        new Vector2(18f, 42f),       MarkerKind.Machine),
+        new MarkerDef("Machine_S3_B",        new Vector2(24f, 43f),       MarkerKind.Machine),
+        new MarkerDef("Machine_Utility",     new Vector2(6f, 30f),        MarkerKind.Machine),
+        new MarkerDef("Machine_S2",          new Vector2(8f, 19f),        MarkerKind.Machine),
+        new MarkerDef("Machine_S5",          new Vector2(54f, 15f),       MarkerKind.Machine),
+        new MarkerDef("Machine_S1",          new Vector2(30f, 19f),       MarkerKind.Machine),
+        new MarkerDef("Machine_Reactor",     new Vector2(76f, 26f),       MarkerKind.Machine),
 
-        // Checkpoints (blue rounded labels on the v3-2 map).
-        new MarkerDef("Checkpoint_CP1",      new Vector2(19.62f, 19.71f), MarkerKind.Checkpoint),
-        new MarkerDef("Checkpoint_CP2",      new Vector2(54.74f, 72.61f), MarkerKind.Checkpoint),
-        new MarkerDef("Checkpoint_CP3",      new Vector2(118.71f, 72.37f), MarkerKind.Checkpoint),
-        new MarkerDef("Checkpoint_CP4",      new Vector2(110.48f, 39.63f), MarkerKind.Checkpoint),
+        // Checkpoints (blue rounded labels on the mini v3-2 map).
+        new MarkerDef("Checkpoint_CP1",      new Vector2(12f, 17f),       MarkerKind.Checkpoint),
+        new MarkerDef("Checkpoint_CP2",      new Vector2(26f, 45f),       MarkerKind.Checkpoint),
+        new MarkerDef("Checkpoint_CP3",      new Vector2(58f, 47f),       MarkerKind.Checkpoint),
+        new MarkerDef("Checkpoint_CP4",      new Vector2(69f, 23f),       MarkerKind.Checkpoint),
 
-        // Swarm patrols (coral triangles on the v3-2 map).
-        new MarkerDef("Patrol_L1",           new Vector2(28.26f, 23.24f), MarkerKind.Patrol),
-        new MarkerDef("Patrol_Maintenance_A", new Vector2(31.72f, 52.10f), MarkerKind.Patrol),
-        new MarkerDef("Patrol_Maintenance_B", new Vector2(43.59f, 51.32f), MarkerKind.Patrol),
-        new MarkerDef("Patrol_Hub_A",        new Vector2(35.87f, 43.77f), MarkerKind.Patrol),
-        new MarkerDef("Patrol_Hub_B",        new Vector2(51.68f, 43.81f), MarkerKind.Patrol),
-        new MarkerDef("Patrol_Hub_C",        new Vector2(59.61f, 43.70f), MarkerKind.Patrol),
-        new MarkerDef("Patrol_Hub_D",        new Vector2(79.61f, 43.85f), MarkerKind.Patrol),
-        new MarkerDef("Patrol_S3Hub",        new Vector2(58.78f, 54.35f), MarkerKind.Patrol),
-        new MarkerDef("Patrol_Service",      new Vector2(99.27f, 56.00f), MarkerKind.Patrol),
+        // Swarm patrols (coral triangles on the mini v3-2 map).
+        new MarkerDef("Patrol_L1",           new Vector2(16f, 18f),       MarkerKind.Patrol),
+        new MarkerDef("Patrol_Maintenance_A", new Vector2(16f, 35f),      MarkerKind.Patrol),
+        new MarkerDef("Patrol_Maintenance_B", new Vector2(20f, 35f),      MarkerKind.Patrol),
+        new MarkerDef("Patrol_Hub_A",        new Vector2(21f, 28f),       MarkerKind.Patrol),
+        new MarkerDef("Patrol_Hub_B",        new Vector2(32f, 28f),       MarkerKind.Patrol),
+        new MarkerDef("Patrol_Hub_C",        new Vector2(37f, 28f),       MarkerKind.Patrol),
+        new MarkerDef("Patrol_Hub_D",        new Vector2(51f, 28f),       MarkerKind.Patrol),
+        new MarkerDef("Patrol_S3Hub",        new Vector2(26f, 36f),       MarkerKind.Patrol),
+        new MarkerDef("Patrol_Service",      new Vector2(48f, 37f),       MarkerKind.Patrol),
 
         // Poison bats (lime) and the Reactor Bat Boss (purple).
-        new MarkerDef("PoisonBat_01",        new Vector2(72.30f, 68.43f), MarkerKind.PoisonBat),
-        new MarkerDef("PoisonBat_02",        new Vector2(80.45f, 68.43f), MarkerKind.PoisonBat),
-        new MarkerDef("PoisonBat_03",        new Vector2(87.98f, 68.43f), MarkerKind.PoisonBat),
-        new MarkerDef("BatBoss_Reactor",     new Vector2(136.65f, 28.79f), MarkerKind.BatBoss),
+        new MarkerDef("PoisonBat_01",        new Vector2(35f, 44f),       MarkerKind.PoisonBat),
+        new MarkerDef("PoisonBat_02",        new Vector2(39f, 44f),       MarkerKind.PoisonBat),
+        new MarkerDef("PoisonBat_03",        new Vector2(43f, 44f),       MarkerKind.PoisonBat),
+        new MarkerDef("BatBoss_Reactor",     new Vector2(80f, 19f),       MarkerKind.BatBoss),
 
-        // Item / log / supply markers (all 17 white ? markers on the v3-2 map).
-        new MarkerDef("Item_Locker_A",       new Vector2(23.11f, 10.57f), MarkerKind.Item),
-        new MarkerDef("Item_Locker_B",       new Vector2(37.03f, 12.90f), MarkerKind.Item),
-        new MarkerDef("Item_Crate",          new Vector2(62.27f, 4.66f),  MarkerKind.Item),
-        new MarkerDef("Item_S1",             new Vector2(42.20f, 19.19f), MarkerKind.Item),
-        new MarkerDef("Item_S2",             new Vector2(5.83f, 19.70f),  MarkerKind.Item),
-        new MarkerDef("Item_Infirmary",      new Vector2(30.92f, 33.49f), MarkerKind.Item),
-        new MarkerDef("Item_Utility",        new Vector2(17.12f, 44.78f), MarkerKind.Item),
-        new MarkerDef("Item_Maintenance_A",  new Vector2(26.03f, 50.38f), MarkerKind.Item),
-        new MarkerDef("Item_Maintenance_B",  new Vector2(45.23f, 55.89f), MarkerKind.Item),
-        new MarkerDef("Item_Maintenance_C",  new Vector2(49.86f, 51.39f), MarkerKind.Item),
-        new MarkerDef("Item_S3",             new Vector2(56.62f, 66.72f), MarkerKind.Item),
-        new MarkerDef("Item_Workshop_A",     new Vector2(65.33f, 59.33f), MarkerKind.Item),
-        new MarkerDef("Item_Workshop_B",     new Vector2(74.14f, 62.65f), MarkerKind.Item),
-        new MarkerDef("Item_S4_A",           new Vector2(103.66f, 65.46f), MarkerKind.Item),
-        new MarkerDef("Item_S4_B",           new Vector2(112.43f, 65.47f), MarkerKind.Item),
-        new MarkerDef("Item_S4_C",           new Vector2(119.95f, 65.46f), MarkerKind.Item),
-        new MarkerDef("Item_S5",             new Vector2(78.57f, 17.19f), MarkerKind.Item),
+        // Item / log / supply markers (all 17 white ? markers on the mini v3-2 map).
+        new MarkerDef("Item_Locker_A",       new Vector2(13f, 11f),       MarkerKind.Item),
+        new MarkerDef("Item_Locker_B",       new Vector2(20f, 11f),       MarkerKind.Item),
+        new MarkerDef("Item_Crate",          new Vector2(35f, 4f),        MarkerKind.Item),
+        new MarkerDef("Item_S1",             new Vector2(25f, 22f),       MarkerKind.Item),
+        new MarkerDef("Item_S2",             new Vector2(4f, 17f),        MarkerKind.Item),
+        new MarkerDef("Item_Infirmary",      new Vector2(18f, 23f),       MarkerKind.Item),
+        new MarkerDef("Item_Utility",        new Vector2(9f, 28f),        MarkerKind.Item),
+        new MarkerDef("Item_Maintenance_A",  new Vector2(14f, 34f),       MarkerKind.Item),
+        new MarkerDef("Item_Maintenance_B",  new Vector2(21f, 36f),       MarkerKind.Item),
+        new MarkerDef("Item_Maintenance_C",  new Vector2(22f, 35f),       MarkerKind.Item),
+        new MarkerDef("Item_S3",             new Vector2(27f, 42f),       MarkerKind.Item),
+        new MarkerDef("Item_Workshop_A",     new Vector2(32f, 37f),       MarkerKind.Item),
+        new MarkerDef("Item_Workshop_B",     new Vector2(36f, 38f),       MarkerKind.Item),
+        new MarkerDef("Item_S4_A",           new Vector2(51f, 43f),       MarkerKind.Item),
+        new MarkerDef("Item_S4_B",           new Vector2(55f, 43f),       MarkerKind.Item),
+        new MarkerDef("Item_S4_C",           new Vector2(59f, 43f),       MarkerKind.Item),
+        new MarkerDef("Item_S5",             new Vector2(52f, 13f),       MarkerKind.Item),
 
         // Noise markers stay for the audio owner (Eds); positions moved onto
-        // the v3-2 corridors/rooms.
-        new MarkerDef("NoiseNode_S2_01",     new Vector2(13f, 25f),       MarkerKind.Noise),
-        new MarkerDef("NoiseNode_Hub_01",    new Vector2(40f, 43f),       MarkerKind.Noise),
-        new MarkerDef("NoiseNode_Hub_02",    new Vector2(60f, 43f),       MarkerKind.Noise)
+        // the mini v3-2 corridors/rooms.
+        new MarkerDef("NoiseNode_S2_01",     new Vector2(8f, 21f),        MarkerKind.Noise),
+        new MarkerDef("NoiseNode_Hub_01",    new Vector2(25f, 28f),       MarkerKind.Noise),
+        new MarkerDef("NoiseNode_Hub_02",    new Vector2(42f, 28f),       MarkerKind.Noise)
     };
 
     private static readonly Vector2Int[] Crates =
     {
-        new Vector2Int(56, 3),
-        new Vector2Int(60, 3),
-        new Vector2Int(66, 9),
-        new Vector2Int(31, 14),
-        new Vector2Int(6, 44),
-        new Vector2Int(5, 22)
+        new Vector2Int(30, 3),
+        new Vector2Int(33, 3),
+        new Vector2Int(36, 6),
+        new Vector2Int(18, 11),
+        new Vector2Int(4, 28),
+        new Vector2Int(3, 19)
     };
 
     private static readonly Color FloorMandatory = new Color32(52, 62, 74, 255);
@@ -244,8 +257,11 @@ public static class MapGrayboxBuilder
         Sprite triangleSprite = CreateTriangleMarkerSprite("marker_triangle");
         PhysicsMaterial2D playerMaterial = CreatePlayerPhysicsMaterial();
 
+        // The restored wall-art library regenerates the themed 32x32 wall
+        // tiles (and prepared decor sprites) under Art/Graybox/WallArt.
+        WallArtTileLibrary.RebuildArt();
+
         CleanGeneratedObjects();
-        RemoveLegacyWallArt();
         RemoveBrokenLightComponents();
 
         MapLayout layout = BuildLayout();
@@ -265,9 +281,10 @@ public static class MapGrayboxBuilder
         AssetDatabase.Refresh();
 
         Debug.Log(
-            $"Blackout Below graybox built (floor-only pass). " +
-            $"Floor cells: {layout.Floor.Count}, rooms/labeled areas: {Rooms.Length}, " +
-            $"gates: {Gates.Length}, boundary collider runs: {boundaryRuns}. " +
+            $"Blackout Below graybox built (room + corridor visual walls). " +
+            $"Floor cells: {layout.Floor.Count}, wall cells: {layout.Walls.Count}, " +
+            $"rooms/labeled areas: {Rooms.Length}, gates: {Gates.Length}, " +
+            $"boundary collider runs: {boundaryRuns}. " +
             "Preview: Docs/MapOutline_Preview.svg"
         );
     }
@@ -381,20 +398,6 @@ public static class MapGrayboxBuilder
         DestroyObjectImmediate(LabelsRootName);
     }
 
-    // The previous pass generated themed wall tiles and wall-mounted decor
-    // under this folder. The floor-only build removes them so no stale wall
-    // art assets remain in the project after a rebuild.
-    private static void RemoveLegacyWallArt()
-    {
-        const string wallArtFolder = "Assets/_Project/Art/Graybox/WallArt";
-        if (AssetDatabase.IsValidFolder(wallArtFolder))
-            AssetDatabase.DeleteAsset(wallArtFolder);
-
-        string wallArtMeta = wallArtFolder + ".meta";
-        if (File.Exists(wallArtMeta))
-            File.Delete(wallArtMeta);
-    }
-
     private static void DestroyObjectImmediate(string objectName)
     {
         GameObject existing = FindSceneObject(objectName);
@@ -451,7 +454,156 @@ public static class MapGrayboxBuilder
             AddFloorRect(layout, door);
 
         layout.Rooms.AddRange(Rooms);
+        if (EnableVisualWalls)
+            BuildWallPlans(layout);
         return layout;
+    }
+
+    // Visual-only walls. Corridors are generated first so their cells win where
+    // a corridor band touches a room band:
+    //   1. Hub Corridor + horizontal corridors: 3-tile north band.
+    //   2. Vertical corridors: thin 1-tile side walls along the long edges.
+    //   3. Rooms: 3-tile north band.
+    // Any cell that would cover existing floor is skipped, and cells already
+    // claimed by an earlier zone are counted as overlaps and skipped. No wall
+    // colliders are created.
+    private static void BuildWallPlans(MapLayout layout)
+    {
+        HashSet<Vector2Int> claimed = new HashSet<Vector2Int>();
+
+        RoomDef hub = Rooms.First(room => room.Kind == RoomKind.Corridor);
+        AddNorthWallBand(layout, claimed, hub.Name, true, hub.Rect, hub.WallTheme);
+
+        foreach (RectInt corridor in Corridors)
+        {
+            if (corridor.height > corridor.width) continue;
+
+            AddNorthWallBand(
+                layout,
+                claimed,
+                CorridorZoneName(corridor),
+                true,
+                corridor,
+                CorridorWallTheme
+            );
+        }
+
+        foreach (RectInt corridor in Corridors)
+        {
+            if (corridor.height <= corridor.width) continue;
+
+            AddVerticalSideWalls(
+                layout,
+                claimed,
+                CorridorZoneName(corridor),
+                corridor,
+                CorridorWallTheme
+            );
+        }
+
+        foreach (RoomDef room in Rooms)
+        {
+            if (room.Kind == RoomKind.Corridor) continue;
+
+            AddNorthWallBand(layout, claimed, room.Name, false, room.Rect, room.WallTheme);
+        }
+    }
+
+    private static void AddNorthWallBand(
+        MapLayout layout,
+        HashSet<Vector2Int> claimed,
+        string zone,
+        bool isCorridor,
+        RectInt rect,
+        string theme)
+    {
+        for (int dy = 0; dy < NorthWallHeight; dy++)
+        {
+            int y = rect.yMax + dy;
+            for (int x = rect.xMin; x < rect.xMax; x++)
+            {
+                string role = dy == 0 ? "S" : "FILLER";
+                AddWallPlan(layout, claimed, zone, isCorridor, theme, x, y, role);
+            }
+        }
+    }
+
+    private static void AddVerticalSideWalls(
+        MapLayout layout,
+        HashSet<Vector2Int> claimed,
+        string zone,
+        RectInt rect,
+        string theme)
+    {
+        for (int thickness = 0; thickness < CorridorSideWallThickness; thickness++)
+        {
+            int westX = rect.xMin - 1 - thickness;
+            int eastX = rect.xMax + thickness;
+
+            for (int y = rect.yMin; y < rect.yMax; y++)
+            {
+                // West wall has corridor floor to its east; east wall has floor
+                // to its west. The wall-art roles encode the floor direction.
+                AddWallPlan(layout, claimed, zone, true, theme, westX, y, "E");
+                AddWallPlan(layout, claimed, zone, true, theme, eastX, y, "W");
+            }
+        }
+    }
+
+    private static void AddWallPlan(
+        MapLayout layout,
+        HashSet<Vector2Int> claimed,
+        string zone,
+        bool isCorridor,
+        string theme,
+        int x,
+        int y,
+        string role)
+    {
+        Vector2Int cell = new Vector2Int(x, y);
+
+        if (layout.Floor.Contains(cell))
+        {
+            Increment(layout.WallSkippedFloor, zone);
+            return;
+        }
+
+        if (!claimed.Add(cell))
+        {
+            Increment(layout.WallSkippedClaimed, zone);
+            return;
+        }
+
+        int variantCount = WallArtCatalog.VariantCount(role);
+        int variant = variantCount > 1
+            ? WallHash(x, y, 17) % variantCount
+            : 0;
+
+        layout.Walls.Add(
+            cell,
+            new WallPlan(cell, zone, isCorridor, theme, role, variant)
+        );
+    }
+
+    private static void Increment(Dictionary<string, int> counts, string key)
+    {
+        counts.TryGetValue(key, out int count);
+        counts[key] = count + 1;
+    }
+
+    private static string CorridorZoneName(RectInt rect)
+    {
+        return $"Corridor ({rect.x},{rect.y})";
+    }
+
+    private static int WallHash(int x, int y, int seed)
+    {
+        unchecked
+        {
+            int h = x * 374761393 + y * 668265263 + seed * 1274126177;
+            h = (h ^ (int)((uint)h >> 13)) * 1274126177;
+            return (h ^ (int)((uint)h >> 16)) & 0x7fffffff;
+        }
     }
 
     private static void AddFloorRect(MapLayout layout, RectInt rect)
@@ -505,13 +657,42 @@ public static class MapGrayboxBuilder
         floor.CompressBounds();
         floor.RefreshAllTiles();
 
+        // Visual walls for rooms and corridors. The Walls tilemap has no
+        // collider, no TilemapCollider2D, and no Rigidbody2D: movement and fog
+        // rays still use the invisible outer boundary collider built below.
+        if (EnableVisualWalls)
+        {
+            GameObject wallObject = new GameObject("Walls");
+            wallObject.transform.SetParent(gridObject.transform, false);
+            Tilemap walls = wallObject.AddComponent<Tilemap>();
+            TilemapRenderer wallRenderer = wallObject.AddComponent<TilemapRenderer>();
+            wallRenderer.mode = TilemapRenderer.Mode.Chunk;
+            wallRenderer.sortingOrder = 2;
+
+            foreach (WallPlan plan in layout.Walls.Values
+                         .OrderBy(plan => plan.Cell.y)
+                         .ThenBy(plan => plan.Cell.x))
+            {
+                TileBase wallTile = WallArtTileLibrary.GetTile(
+                    plan.Theme,
+                    plan.Role,
+                    plan.Variant
+                );
+                if (wallTile != null)
+                    walls.SetTile(new Vector3Int(plan.Cell.x, plan.Cell.y, 0), wallTile);
+            }
+
+            walls.CompressBounds();
+            walls.RefreshAllTiles();
+        }
+
         CreateLockedDoors(root.transform, squareSprite);
     }
 
-    // Floor-only pass: there is no Walls tilemap or wall art. Instead, trace
-    // the outer edge of the floor union with thin static colliders on the
-    // Obstacle layer. Only exposed floor edges get a collider, so rooms and
-    // corridors stay open to each other while Marco cannot leave the map.
+    // Collision pass: trace the outer edge of the floor union with thin static
+    // colliders on the Obstacle layer. Only exposed floor edges get a collider,
+    // so rooms and corridors stay open to each other while Marco cannot leave
+    // the map. The visual room/corridor walls do not add any collision of their own.
     private static int CreateBoundaryCollision(MapLayout layout)
     {
         GameObject root = FindSceneObject(RootName);
@@ -908,20 +1089,31 @@ public static class MapGrayboxBuilder
         int maxX = layout.Floor.Max(cell => cell.x);
         int minY = layout.Floor.Min(cell => cell.y);
         int maxY = layout.Floor.Max(cell => cell.y);
+        foreach (Vector2Int wallCell in layout.Walls.Keys)
+        {
+            minX = Math.Min(minX, wallCell.x);
+            maxX = Math.Max(maxX, wallCell.x);
+            minY = Math.Min(minY, wallCell.y);
+            maxY = Math.Max(maxY, wallCell.y);
+        }
+        // maxY is the exclusive top edge of the topmost cell row, matching
+        // room rects / gate rects used by the SVG coordinate helpers below.
+        maxY += 1;
+
         const int cellSize = 10;
         const int padding = 34;
-        const int legendHeight = 192;
+        const int legendHeight = 211;
         int width = (maxX - minX + 1) * cellSize + padding * 2;
-        int height = (maxY - minY + 1) * cellSize + padding + legendHeight;
+        int height = (maxY - minY) * cellSize + padding + legendHeight;
 
         StringBuilder svg = new StringBuilder();
         svg.AppendLine($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\">");
         svg.AppendLine("<rect width=\"100%\" height=\"100%\" fill=\"#0b0f15\"/>");
-        svg.AppendLine($"<text x=\"{padding}\" y=\"24\" fill=\"#e8eef7\" font-family=\"Segoe UI, Arial, sans-serif\" font-size=\"18\" font-weight=\"700\">BLACKOUT BELOW — MAP OUTLINE v3-2</text>");
-        svg.AppendLine($"<text x=\"{padding}\" y=\"45\" fill=\"#8ea0b8\" font-family=\"Segoe UI, Arial, sans-serif\" font-size=\"11\">Tiles: 32×32 · PPU 32 · Marco: 32×64 · Doorways: 3 tiles · Corridors: 3 tiles · Hub: 3 tiles · 14 labeled areas · 6 gates · floor-only pass (no wall tiles)</text>");
+        svg.AppendLine($"<text x=\"{padding}\" y=\"24\" fill=\"#e8eef7\" font-family=\"Segoe UI, Arial, sans-serif\" font-size=\"18\" font-weight=\"700\">BLACKOUT BELOW - MAP OUTLINE v3-2 COMPACT</text>");
+        svg.AppendLine($"<text x=\"{padding}\" y=\"45\" fill=\"#8ea0b8\" font-family=\"Segoe UI, Arial, sans-serif\" font-size=\"11\">Tiles: 32×32 · PPU 32 · Marco: 32×64 · Doorways: 3 tiles · Corridors: 3 tiles · Hub: 3 tiles · 14 labeled areas · 6 gates · visual walls: rooms + corridors (north bands, thin vertical side walls)</text>");
 
         int offsetY = 60;
-        int mapHeight = (maxY - minY + 1) * cellSize;
+        int mapHeight = (maxY - minY) * cellSize;
         int originX = padding;
         int originY = offsetY;
 
@@ -943,6 +1135,16 @@ public static class MapGrayboxBuilder
 
         foreach (RectInt door in DoorFloors)
             AppendRect(svg, door, cellSize, originX, originY, minX, maxY, "#394450");
+
+        foreach (WallPlan plan in layout.Walls.Values
+                     .OrderBy(plan => plan.Cell.y)
+                     .ThenBy(plan => plan.Cell.x))
+        {
+            int x = originX + (plan.Cell.x - minX) * cellSize;
+            int y = originY + (maxY - (plan.Cell.y + 1)) * cellSize;
+            string fill = WallPreviewFill(plan.Theme, IsWallFaceRole(plan.Role));
+            svg.AppendLine($"<rect x=\"{x}\" y=\"{y}\" width=\"{cellSize}\" height=\"{cellSize}\" fill=\"{fill}\"/>");
+        }
 
         foreach (GateDef gate in Gates)
         {
@@ -1024,7 +1226,7 @@ public static class MapGrayboxBuilder
             "Blue-gray = mandatory room    Brown = optional room    Red = boss arena    Slate = Hub Corridor",
             "Orange slabs = 6 gates: L1 Crowbar (real Stage 1 door) · L2 Generator · L3 Poison / Service · L4 Hub / Bottom",
             "Markers: green machine diamond · coral swarm patrol · lime poison bats · purple Bat Boss · blue checkpoint · white ? item/log/supply · cyan noise ring",
-            "Floor-only pass: wall tiles and wall art removed; an invisible boundary collider traces the outer floor edge",
+            "Visual walls: 3-tile north bands for rooms + horizontal corridors/Hub (S bottom, FILLER above) and thin 1-tile side walls for vertical corridors; no wall colliders - outer boundary collider stays",
             "Stage 1 flow: Entrance → Locker Room (unlocked lower door, Crowbar) → Crate Room → S1 Intake & Cooling → L1 → S2",
             "Later flow: S2 → L2 → Utility → Hub → S3 → L3 (Poison Corridor or Service Duct) → S4 Lab; Hub → S5 Radio, Workshop, Maintenance",
             "Reactor links: Hub → L4 → Reactor-left bar; Crate → L4 bottom corridor → Reactor-bottom shaft. Infirmary opens east off S2."
@@ -1037,6 +1239,24 @@ public static class MapGrayboxBuilder
 
         svg.AppendLine("</svg>");
         File.WriteAllText(Path.Combine(docsFolder, "MapOutline_Preview.svg"), svg.ToString());
+    }
+
+    private static bool IsWallFaceRole(string role)
+    {
+        return role == "S" || role == "E" || role == "W";
+    }
+
+    private static string WallPreviewFill(string theme, bool floorFacing)
+    {
+        switch (theme)
+        {
+            case "Office_Control":        return floorFacing ? "#6a7d98" : "#3e4c60";
+            case "Locker_Decon":          return floorFacing ? "#947a5c" : "#554636";
+            case "Lab_Medical":           return floorFacing ? "#5e9a94" : "#345754";
+            case "Industrial_Generator":  return floorFacing ? "#98714a" : "#573f2b";
+            case "Corridor_Hub":          return floorFacing ? "#60738a" : "#384452";
+            default:                      return floorFacing ? "#5c6c82" : "#36404e";
+        }
     }
 
     private static void AppendRect(
@@ -1084,18 +1304,49 @@ public static class MapGrayboxBuilder
             Debug.LogWarning(message);
         }
 
-        report.AppendLine("BLACKOUT BELOW - MAP OUTLINE VALIDATION (v3-2, floor-only pass)");
+        report.AppendLine("BLACKOUT BELOW - MAP OUTLINE VALIDATION (v3-2 compact, room + corridor visual walls pass)");
         report.AppendLine($"Rooms/labeled areas: {Rooms.Length} (13 rooms + Hub Corridor)");
         report.AppendLine($"Gates: {Gates.Length}");
         report.AppendLine($"Floor cells: {layout.Floor.Count}");
         report.AppendLine($"Floor bounds: x={layout.Floor.Min(cell => cell.x)}..{layout.Floor.Max(cell => cell.x)}, " +
                           $"y={layout.Floor.Min(cell => cell.y)}..{layout.Floor.Max(cell => cell.y)}");
-        report.AppendLine("Walls: none (floor-only pass; no wall tiles, wall art, or invisible per-cell blockers)");
+        report.AppendLine($"Wall cells: {layout.Walls.Count} (visual-only; room north bands + corridor bands/side walls; no colliders)");
+        report.AppendLine("Wall collision: none (no TilemapCollider2D, no composite collider, no per-cell blockers; Walls tilemap is visual-only)");
         report.AppendLine($"Invisible boundary collider runs: {boundaryRuns}");
         report.AppendLine();
 
         if (boundaryRuns <= 0)
             ReportError("No boundary collision runs were generated.");
+
+        foreach (KeyValuePair<Vector2Int, WallPlan> entry in layout.Walls)
+        {
+            if (layout.Floor.Contains(entry.Key))
+                ReportError($"Wall cell {entry.Key} ({entry.Value.Zone}) overlaps floor.");
+        }
+
+        report.AppendLine("Visual walls by zone:");
+        foreach (IGrouping<string, WallPlan> group in layout.Walls.Values
+                     .GroupBy(plan => plan.Zone)
+                     .OrderBy(group => group.Key))
+        {
+            WallPlan sample = group.First();
+            layout.WallSkippedFloor.TryGetValue(group.Key, out int skippedFloor);
+            layout.WallSkippedClaimed.TryGetValue(group.Key, out int skippedClaimed);
+            string source = sample.IsCorridor ? "corridor" : "room";
+            report.AppendLine(
+                $"  {group.Key,-30} {source,-8} theme={sample.Theme,-22} " +
+                $"cells={group.Count()} skippedFloor={skippedFloor} overlapSkipped={skippedClaimed}"
+            );
+        }
+
+        report.AppendLine("Wall themes:");
+        foreach (IGrouping<string, WallPlan> group in layout.Walls.Values.GroupBy(plan => plan.Theme))
+            report.AppendLine($"  {group.Key,-24} cells={group.Count()}");
+
+        report.AppendLine("Wall roles:");
+        foreach (IGrouping<string, WallPlan> group in layout.Walls.Values.GroupBy(plan => plan.Role))
+            report.AppendLine($"  {group.Key,-24} cells={group.Count()}");
+        report.AppendLine();
 
         Vector2Int spawnCell = new Vector2Int(
             Mathf.FloorToInt(PlayerSpawn.x),
@@ -1508,14 +1759,36 @@ public static class MapGrayboxBuilder
         public readonly string Name;
         public readonly RectInt Rect;
         public readonly RoomKind Kind;
+        public readonly string WallTheme;
         public readonly Vector2 LabelOffset;
 
-        public RoomDef(string name, RectInt rect, RoomKind kind, Vector2 labelOffset = default)
+        public RoomDef(string name, RectInt rect, RoomKind kind, string wallTheme, Vector2 labelOffset = default)
         {
             Name = name;
             Rect = rect;
             Kind = kind;
+            WallTheme = wallTheme;
             LabelOffset = labelOffset;
+        }
+    }
+
+    private readonly struct WallPlan
+    {
+        public readonly Vector2Int Cell;
+        public readonly string Zone;
+        public readonly bool IsCorridor;
+        public readonly string Theme;
+        public readonly string Role;
+        public readonly int Variant;
+
+        public WallPlan(Vector2Int cell, string zone, bool isCorridor, string theme, string role, int variant)
+        {
+            Cell = cell;
+            Zone = zone;
+            IsCorridor = isCorridor;
+            Theme = theme;
+            Role = role;
+            Variant = variant;
         }
     }
 
@@ -1567,5 +1840,8 @@ public static class MapGrayboxBuilder
     {
         public readonly HashSet<Vector2Int> Floor = new HashSet<Vector2Int>();
         public readonly List<RoomDef> Rooms = new List<RoomDef>();
+        public readonly Dictionary<Vector2Int, WallPlan> Walls = new Dictionary<Vector2Int, WallPlan>();
+        public readonly Dictionary<string, int> WallSkippedFloor = new Dictionary<string, int>();
+        public readonly Dictionary<string, int> WallSkippedClaimed = new Dictionary<string, int>();
     }
 }

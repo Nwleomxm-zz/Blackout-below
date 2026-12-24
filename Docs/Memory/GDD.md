@@ -409,7 +409,7 @@ S6         Main Reactor (CP4) → boss fight → backup kills Queen → repair r
 - **Style:** Pixelated 2D top-down.
 - **Setting:** Dark industrial underground power plant.
 - **Readability:** Clear silhouettes; light and darkness are gameplay elements.
-- **Environment:** Dark industrial underground power plant. The current graybox is floor-only: the v3-2 rooms at their original sizes plus the 3-tile-tall Hub Corridor, corridor-tiled floors by room type, and an invisible merged outer boundary collider (120 thin `Obstacle` runs) with no wall tilemap or wall art.
+- **Environment:** Dark industrial underground power plant. The current graybox uses the compact mini version of the v3-2 rooms (approved smaller room sizes, same topology) plus the 3-tile-tall Hub Corridor and corridor-tiled floors by room type (1,886 floor cells, 86x48 bounds), with visual wall art on all rooms and corridors: 3-tile-tall themed north bands for the 13 rooms, the Hub Corridor, and horizontal corridors, plus thin 1-tile side walls along vertical corridors (cells over floor skipped, overlap cells skipped; 851 visual wall cells; no wall colliders), and an invisible merged outer boundary collider (122 thin `Obstacle` runs).
 
 ### Audio (Most Important Part of the Experience)
 **Key sounds:**
