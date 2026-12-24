@@ -30,29 +30,27 @@ public static class Stage1Builder
     private const string VisibilityRootName = "STAGE1_VISIBILITY";
     private const string LegacyFacadeRootName = "STAGE1_WALL_FACADES";
     private const int PixelsPerUnit = 32;
-    private static readonly Vector2 LockerRoomPassageDoorPosition = new Vector2(30.5f, 6.5f);
+    private static readonly Vector2 LockerRoomPassageDoorPosition = new Vector2(17.5f, 6.5f);
 
     // L1 fills the 1-tile corridor-tip column flush against S1 Intake & Cooling.
-    // L1 corridor cells x=25..38 (y=22..24) meet S1 floor at x=39..; the gate
-    // cell x=38 is the last corridor column, directly touching S1's left edge.
-    private static readonly RectInt L1GateCells = new RectInt(38, 22, 1, 3);
+    // L1 corridor cells x=15..21 (y=17..19) meet S1 floor at x=22..; the gate
+    // cell x=21 is the last corridor column, directly touching S1's left edge.
+    private static readonly RectInt L1GateCells = new RectInt(21, 17, 1, 3);
 
-    // Locker Room floor is x=21..40, y=9..15; its 3-tile-long corridor-tiled
-    // entrance stem is (29, 6, 3, 3) (x=29..31, y=6..8). Ten lockers flank that
-    // stem against the room's south edge, fully inside the room: each 1x2
-    // locker covers floor rows y=9..10 (center y=10.0), flush under the room's
-    // south edge (no overlap into the stem).
-    private static readonly int[] LockerCellsX = { 23, 24, 25, 26, 27, 34, 35, 36, 37, 38 };
-    private const int CrowbarLockerX = 36; // Locker_08 (right bank center)
-    private const float LockerCenterY = 10.0f;
+    // Locker Room floor is x=12..21, y=9..14; its 3-tile-long corridor-tiled
+    // entrance stem is (16, 6, 3, 3) (x=16..18, y=6..8). Three lockers line the
+    // room's north edge, fully inside the room: each 1x2 locker covers floor
+    // rows y=12..13 (center y=13.0).
+    private static readonly int[] LockerCellsX = { 16, 17, 18 };
+    private const int CrowbarLockerX = 17; // Locker_02 (middle locker)
+    private const float LockerCenterY = 13.0f;
 
-    // Stage 1 props follow the v3-2 S1 markers: cooling machine at the green
-    // machine diamond (50.97, 21.71), desk/log near the white ? marker
-    // (42.20, 19.19). S1 is (39, 17, 24, 16), keeping a 1-row gap below the
-    // Locker Room (21, 9, 20, 7).
-    private static readonly Vector2 CoolingMachinePosition = new Vector2(51.0f, 21.7f);
-    private static readonly Vector2 DeskPosition = new Vector2(42.0f, 19.0f);
-    private static readonly Vector2 NotePosition = new Vector2(42.0f, 19.05f);
+    // Stage 1 props follow the mini v3-2 S1 markers: cooling machine at the
+    // green machine diamond (30, 19), desk/log near the white ? marker
+    // (25, 22). S1 is (22, 16, 16, 8).
+    private static readonly Vector2 CoolingMachinePosition = new Vector2(30f, 19f);
+    private static readonly Vector2 DeskPosition = new Vector2(25f, 22f);
+    private static readonly Vector2 NotePosition = new Vector2(25f, 22.05f);
 
     private const string MarcoLockedLine = "The door is sealed and locked. I can't open it.";
     private const string MayorReplyLine =
@@ -87,8 +85,8 @@ public static class Stage1Builder
     {
         if (!EditorUtility.DisplayDialog(
                 "Rebuild Stage 1",
-                "This rebuilds MAP_GRAYBOX and MAP_LABELS (v3-2 floor-only layout " +
-                "with the original room sizes and invisible boundary collision), then " +
+                "This rebuilds MAP_GRAYBOX and MAP_LABELS (mini v3-2 layout with compact " +
+                "room sizes, visual room + corridor walls, and invisible boundary collision), then " +
                 "builds the Stage 1 interactables, the single lower passage door, and smooth fog.\n\n" +
                 "Manual edits inside those generated roots will be replaced. Continue?",
                 "Rebuild",
@@ -156,12 +154,12 @@ public static class Stage1Builder
         Debug.Log(
             "Blackout Below Stage 1 built.\n" +
             $"  L1 door:          {doorCenter} (flush against S1's left edge, cells {L1GateCells})\n" +
-            $"  Passage door:     {LockerRoomPassageDoorPosition} (single lower unlocked toggle door at Locker Room doorway x=29..31, row y=6)\n" +
-            $"  Entrance stem:    Locker Room stem x=29..31, y=6..8 (3-tile-long corridor-tiled entrance from the west bottom corridor)\n" +
+            $"  Passage door:     {LockerRoomPassageDoorPosition} (single lower unlocked toggle door at Locker Room doorway x=16..18, row y=6)\n" +
+            $"  Entrance stem:    Locker Room stem x=16..18, y=6..8 (3-tile-long corridor-tiled entrance from the west bottom corridor)\n" +
             $"  Lockers:          {LockerCellsX.Length} in Locker Room; Crowbar hidden in Locker at x={CrowbarLockerX}\n" +
             $"  Cooling machine:  {CoolingMachinePosition} (S1 Intake & Cooling)\n" +
             $"  Technician log:   {NotePosition} (S1 desk)\n" +
-            "  Walls:            none (floor-only graybox; invisible boundary collider traces the outer floor edge)\n" +
+            "  Walls:            visual room + corridor walls (13 rooms + Hub + 17 corridors; 3-tile north bands, 1-tile side walls on vertical corridors; no wall colliders; invisible boundary collider traces the outer floor edge)\n" +
             "  Visibility:       smooth fog over floor + obstacle props; structures revealed whole\n" +
             "Playtest: WASD/left stick to move, E / gamepad South to interact, E/South to advance dialogue."
         );
@@ -338,7 +336,7 @@ public static class Stage1Builder
             GameObject door = CreateChild("Door", locker.transform, Vector2.zero);
             AddSprite(door, doorSprite, 5);
 
-            // Blocks both floor rows the 1x2 cabinet occupies (y=9..10), so
+            // Blocks both floor rows the 1x2 cabinet occupies (y=12..13), so
             // Marco stops in front of it instead of walking through the body.
             GameObject blocker = CreateChild("Blocker", locker.transform, Vector2.zero);
             blocker.layer = Layer("LowObstacle");
@@ -434,15 +432,25 @@ public static class Stage1Builder
             );
         }
 
-        // Floor-only pass: there is no Walls tilemap. Pass null so FogOfWar
-        // skips wall tile reveal and only uses the Obstacle layer (props and
-        // the invisible outer boundary colliders) for line-of-sight shadows.
+        // Visual-only walls: pass the Walls tilemap so FogOfWar reveals
+        // connected wall bands/side walls next to visible floor. The tilemap
+        // has no collider, so line of sight and movement still use only the
+        // Obstacle layer (props, closed doors, and the invisible outer
+        // boundary colliders).
+        Tilemap wallTilemap = null;
+        if (mapGrid != null)
+        {
+            Transform wallsTransform = mapGrid.transform.Find("Walls");
+            if (wallsTransform != null)
+                wallTilemap = wallsTransform.GetComponent<Tilemap>();
+        }
+
         FogOfWar fogOfWar = visibilityRoot.AddComponent<FogOfWar>();
         fogOfWar.Configure(
             playerTarget,
             Camera.main,
             floorTilemap,
-            null,
+            wallTilemap,
             LayerMask.GetMask("Obstacle")
         );
     }
